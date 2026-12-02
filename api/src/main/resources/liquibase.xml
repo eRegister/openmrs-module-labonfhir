@@ -132,6 +132,22 @@
         </sql>
     </changeSet>
 
+    <changeSet id="labonfhir-identifier-system-base-bonolo-ig-2026-11-24" author="eregister">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM global_property
+                WHERE property = 'labonfhir.identifierSystemBase'
+                  AND property_value = 'http://health.gov.ls/fhir/identifier/'
+            </sqlCheck>
+        </preConditions>
+        <comment>Identifier systems move to the Bonolo Health CDU IG namespace. Only the old default is replaced; a value
+            set by an administrator is left alone.</comment>
+        <update tableName="global_property">
+            <column name="property_value" value="http://fhir.health.gov.ls/sid/"/>
+            <where>property = 'labonfhir.identifierSystemBase' AND property_value = 'http://health.gov.ls/fhir/identifier/'</where>
+        </update>
+    </changeSet>
+
     <changeSet id="labonfhir-failed_task-add-task_type-2026-11-23" author="eregister" dbms="mysql">
         <preConditions onFail="MARK_RAN">
             <not><columnExists tableName="failed_task" columnName="task_type"/></not>

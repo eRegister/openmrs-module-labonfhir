@@ -57,6 +57,21 @@
 		<defaultValue>http://102.37.156.35:5001/fhir</defaultValue>
 	</globalProperty>
 	<globalProperty>
+		<property>@MODULE_ID@.labUrl</property>
+		<description>FHIR URL of the lab system (LIS, e.g. OpenELIS) that receives lab orders with their Task and returns results on completed Tasks. Empty: labonfhir.lisUrl. Takes effect after a module restart.</description>
+		<defaultValue></defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.lab.userName</property>
+		<description>User name for HTTP Basic Auth with the lab system at labonfhir.labUrl. Empty: no authentication (the labonfhir.userName/password credentials are only used when labonfhir.labUrl is empty). Takes effect after a module restart.</description>
+		<defaultValue></defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.lab.password</property>
+		<description>Password for HTTP Basic Auth with the lab system at labonfhir.labUrl, used with labonfhir.lab.userName.</description>
+		<defaultValue></defaultValue>
+	</globalProperty>
+	<globalProperty>
 		<property>@MODULE_ID@.lisUserUuid</property>
 		<description>UUID for the service user that represents a LIS like OpenELIS</description>
 		<defaultValue>c1c26908-3f10-11e4-adec-0800271c1b75</defaultValue>
@@ -138,11 +153,81 @@
 	</globalProperty>
 
 	<globalProperty>
+		<property>@MODULE_ID@.bonolo.cduOrganization</property>
+		<description>DHIS2 org-unit code of the CDU Organization on the Bonolo server: owner of the CDU fulfilment Tasks (INT-01).</description>
+		<defaultValue>1-LESOTHO-CDU</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.bonolo.pickupPointCodes</property>
+		<description>Collect &amp; Go pickup-point codes of the eRegister pickup sites, as answerConceptUuid=code pairs separated by commas. The code must be registered on the Bonolo server (Location with identifier http://fhir.health.gov.ls/sid/pickup-point-code). A prescription for a site without a code is not sent.</description>
+		<defaultValue>e7bf3d40-3b35-464c-bac4-1f0d33401fb7=501,02d214e8-d89a-4870-9829-edf89e768518=612</defaultValue>
+	</globalProperty>
+	<globalProperty>
 		<property>@MODULE_ID@.prescription.lastDispenseFetch</property>
 		<description>Set by the 'Bonolo Fetch Medication Dispenses' task: the end of the last MedicationDispense poll (ISO date-time). Clear it to re-read all dispenses.</description>
 		<defaultValue></defaultValue>
 	</globalProperty>
 
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.activate</property>
+		<description>Send one FHIR transaction Bundle per encounter of the HIV Treatment and Care Follow Up form (the Bonolo Health section as Observations; lab and drug orders only with labonfhir.hivFollowUp.includeOrders) to labonfhir.lisUrl (true/false). Also requires labonfhir.activateFhirPush = true. Takes effect after a module restart.</description>
+		<defaultValue>false</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.includeOrders</property>
+		<description>Also send the encounter's lab and drug orders in the HIV follow-up bundle (true/false). Default false: only the Bonolo Health section is sent; prescriptions go to Bonolo through INT-01 (labonfhir.activatePrescriptionPush), lab orders to the lab system (labonfhir.labUrl).</description>
+		<defaultValue>false</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.dryRun</property>
+		<description>HIV follow-up push dry run (true/false): bundles are built and validated, then written to labonfhir.hivFollowUp.dryRunDirectory instead of being POSTed.</description>
+		<defaultValue>false</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.dryRunDirectory</property>
+		<description>Where dry-run bundles are written. Empty: labonfhir/dry-run in the OpenMRS application data directory.</description>
+		<defaultValue></defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.formName</property>
+		<description>Name of the Bahmni form whose encounters are sent, as in the obs form field path (without the version).</description>
+		<defaultValue>HIV Treatment and Care Follow Up 2026</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.bonoloGroupConcept</property>
+		<description>UUID of the "Bonolo Health" obs group concept of the form.</description>
+		<defaultValue>887d6e74-5bda-4dbc-b011-8debcf16abcf</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.bonoloFields</property>
+		<description>Comma-separated concept UUIDs of the Bonolo Health members sent as Observations (members with a value only). Default, in order: Type of Visit, Pick-up Locker Type, Pick-up District, E-locker Pickup Location Maseru, E-locker Pickup Location Mafeteng, E-locker Pickup Location Mohales Hoek, Retail Pharmacy Pickup location Mohales Hoek, Retail Pharmacy Pickup location Mafeteng, MDR-TB, Any known drug allergies, If yes, please specify (allergy details). Every UUID must exist in the concept dictionary, or the push is not switched on at module start.</description>
+		<defaultValue>b852cc59-30d0-4ac4-b793-778cb36f2922,c128a7a7-45e9-4313-a49a-75b67b060456,79186178-1fed-4645-9d12-bfac0956ac56,cfee8964-e9b0-4a09-8ad7-fb48bd643a46,f1e0d69f-130e-41c3-8523-478ed5d889bb,2c3e0e68-4756-48a8-9fb4-6c1a61fd2f1a,87377aaa-f52a-45fb-90c5-2c3788cc440a,96d64908-3423-4c3b-b8a1-c57fac8968bd,0ddc8607-586a-4beb-bd78-c22f45a08054,9e29ee3b-c125-457e-b333-0461db54079a</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.formFields</property>
+		<description>Comma-separated concept UUIDs of other questions of the form (outside the Bonolo Health section), each sent as a standalone Observation when it has a value. Default: Return visit date (the next clinical visit). Empty sends none. Every UUID must exist in the concept dictionary, or the push is not switched on at module start.</description>
+		<defaultValue>88489023-783b-4021-b7a9-05ca9877bf67</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.observationCategory</property>
+		<description>Observation.category of the Bonolo Health Observations: "system|code", or just a code of http://terminology.hl7.org/CodeSystem/observation-category.</description>
+		<defaultValue>http://terminology.hl7.org/CodeSystem/observation-category|social-history</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.identifierSystemBase</property>
+		<description>Base URL of the identifier systems LabOnFHIR sends: the Bonolo Health CDU FHIR IG namespace. eregister-order-uuid (the IG's), eregister-order-number, eregister-lab-order-number, eregister-obs-uuid, eregister-encounter-uuid, eregister-visit-uuid, eregister-provider-uuid, eregister-location-uuid, eregister-facility-code, eregister-facility-name, eregister-drug-uuid are appended. Patient identifiers use the IG's eregister-id, national-id and hiv-program-id.</description>
+		<defaultValue>http://fhir.health.gov.ls/sid/</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.validate</property>
+		<description>Validate each HIV follow-up bundle with Bundle/$validate on labonfhir.lisUrl before sending it, and log the issues (true/false).</description>
+		<defaultValue>true</defaultValue>
+	</globalProperty>
+	<globalProperty>
+		<property>@MODULE_ID@.hivFollowUp.sendOnValidationError</property>
+		<description>Send an HIV follow-up bundle even when $validate reports errors (true/false). When false it is recorded as a failed task instead.</description>
+		<defaultValue>false</defaultValue>
+	</globalProperty>
 	<globalProperty>
 		<property>@MODULE_ID@.filterOrderBytestUuids</property>
 		<description>Allows filtering Oders by Test Uuuids</description>

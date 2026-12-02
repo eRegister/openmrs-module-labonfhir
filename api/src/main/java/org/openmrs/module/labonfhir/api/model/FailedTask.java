@@ -29,7 +29,12 @@ public class FailedTask extends BaseOpenmrsData {
 
 	public static final String TYPE_PRESCRIPTION = "PRESCRIPTION";
 
-	/** LAB: taskUuid is a Task UUID. PRESCRIPTION: taskUuid is the UUID of the prescription's encounter. */
+	public static final String TYPE_HIV_FOLLOW_UP = "HIV_FOLLOW_UP";
+
+	/**
+	 * LAB: taskUuid is a Task UUID. PRESCRIPTION: taskUuid is the UUID of the prescription's encounter. HIV_FOLLOW_UP:
+	 * taskUuid is the UUID of the HIV Treatment and Care Follow Up encounter.
+	 */
 	@Column(name = "task_type", length = 32)
 	private String taskType = TYPE_LAB;
 

@@ -1,0 +1,35 @@
+{
+  "uuid": "7348814c-5f8c-44ea-bf0c-c35bea508022",
+  "orderNumber": "ORD-651",
+  "accessionNumber": null,
+  "action": "NEW",
+  "dateActivated": "2026-11-23T20:06:18.000+0200",
+  "scheduledDate": null,
+  "dateStopped": null,
+  "autoExpireDate": "2026-11-23T21:06:18.000+0200",
+  "urgency": "ROUTINE",
+  "voided": null,
+  "type": "testorder",
+  "_source": "GET /openmrs/ws/rest/v1/order/7348814c-5f8c-44ea-bf0c-c35bea508022?v=full (2026-11-24), cut down",
+  "concept": {
+    "uuid": "92d73e24-122e-4f3e-8447-fb972f01b617",
+    "display": "HIVTC, Lab Test, Viral Load"
+  },
+  "orderer": {
+    "uuid": "c1c26908-3f10-11e4-adec-0800271c1b75",
+    "display": "superman - Super Man"
+  },
+  "encounter": {
+    "uuid": "857d7919-956c-40c0-93d5-f6ac8c0ddf96",
+    "display": "Consultation 11/23/2026"
+  },
+  "patient": {
+    "uuid": "e5f0fb7d-ae56-4d25-a57d-b2bf1a28ae5c",
+    "display": "B2148000297/23 - test laboratory"
+  },
+  "careSetting": {
+    "uuid": "6f0c9a92-6f24-11e3-af88-005056821db0",
+    "display": "Outpatient"
+  },
+  "previousOrder": null
+}

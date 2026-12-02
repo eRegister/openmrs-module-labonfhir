@@ -1,0 +1,99 @@
+{
+  "resourceType": "ServiceRequest",
+  "id": "7348814c-5f8c-44ea-bf0c-c35bea508022",
+  "contained": [
+    {
+      "resourceType": "Specimen",
+      "id": "89a0c558-2efd-4391-a2c9-6487251fcdac",
+      "type": {
+        "coding": [
+          {
+            "code": "23c1ac3f-9aa9-4261-b434-622dab8fe2bd",
+            "display": "Blood"
+          },
+          {
+            "system": "http://health.gov.ls/laboratory-services/",
+            "code": "B",
+            "display": "Blood"
+          }
+        ],
+        "text": "Blood"
+      },
+      "collection": {
+        "collectedDateTime": "2023-11-22T13:24:00+02:00"
+      }
+    }
+  ],
+  "identifier": [
+    {
+      "system": "ServiceReq_id",
+      "value": "7348814c-5f8c-44ea-bf0c-c35bea508022"
+    },
+    {
+      "system": "Facility_name",
+      "value": "Leseli Medi Clinic"
+    },
+    {
+      "system": "Facility_code",
+      "value": "B2148"
+    }
+  ],
+  "requisition": {
+    "system": "eRegister Lab order number",
+    "value": "BDEP000651"
+  },
+  "status": "completed",
+  "intent": "order",
+  "code": {
+    "coding": [
+      {
+        "code": "92d73e24-122e-4f3e-8447-fb972f01b617",
+        "display": "HIVTC, Lab Test, Viral Load"
+      },
+      {
+        "system": "http://loinc.org",
+        "code": "20447-9",
+        "display": "HIVTC, Lab Test, Viral Load"
+      },
+      {
+        "system": "http://health.gov.ls/laboratory-services/",
+        "code": "HIVVL",
+        "display": "HIVTC, Lab Test, Viral Load"
+      }
+    ],
+    "text": "HIVTC, Lab Test, Viral Load"
+  },
+  "subject": {
+    "reference": "Patient/e5f0fb7d-ae56-4d25-a57d-b2bf1a28ae5c",
+    "type": "Patient",
+    "display": "test laboratory (Patient Identifier: B2148000297/23)"
+  },
+  "encounter": {
+    "reference": "Encounter/857d7919-956c-40c0-93d5-f6ac8c0ddf96",
+    "type": "Encounter"
+  },
+  "occurrencePeriod": {
+    "start": "2026-11-23T20:06:18+02:00",
+    "end": "2026-11-23T21:06:18+02:00"
+  },
+  "requester": {
+    "reference": "Practitioner/c1c26908-3f10-11e4-adec-0800271c1b75",
+    "type": "Practitioner",
+    "identifier": {
+      "value": "superman"
+    },
+    "display": "Super Man (Identifier: superman)"
+  },
+  "supportingInfo": [
+    {
+      "reference": "Observation/8ccd5617-f13f-4894-a758-d43935c59785",
+      "type": "Observation",
+      "display": "Current Regimen"
+    },
+    {
+      "reference": "Observation/4f85cf08-956e-42dd-a589-2dbb924e7b1f",
+      "type": "Observation",
+      "display": "VL Reason"
+    }
+  ]
+}

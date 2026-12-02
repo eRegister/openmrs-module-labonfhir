@@ -49,7 +49,7 @@ public abstract class LabCreationListener implements EventListener {
 	private DaemonToken daemonToken;
 
 	@Autowired
-	@Qualifier("labOrderFhirClient")
+	@Qualifier("labFhirClient") // the lab system (labonfhir.labUrl), not the Bonolo server
 	private IGenericClient client;
 
 	@Autowired
@@ -275,9 +275,14 @@ public abstract class LabCreationListener implements EventListener {
 				Resource resource = (Resource) r;
 				if(resource instanceof ServiceRequest){
 					ServiceRequest serviceRequestResource = (ServiceRequest) resource;
-					Identifier requisitionID = new Identifier().setSystem("eRegister Lab Order Number")
-							.setValue(requisitionIdentifier.getValue());
-					serviceRequestResource.setRequisition(requisitionID);
+					// Only a Task group identifier with a value replaces the requisition. On eRegister it is empty, and
+					// overwriting left the order without its lab order number (e.g. BDEP000659): the lab rejects those.
+					// FHIR2's own requisition ("eRegister Lab order number" + value) is then kept, as other sites send it.
+					if (requisitionIdentifier != null && requisitionIdentifier.hasValue()) {
+						Identifier requisitionID = new Identifier().setSystem("eRegister Lab Order Number")
+								.setValue(requisitionIdentifier.getValue());
+						serviceRequestResource.setRequisition(requisitionID);
+					}
 					updatedLabResources.add(serviceRequestResource);
 				} else {
 					if(resource instanceof Task){

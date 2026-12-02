@@ -17,29 +17,33 @@ public final class BonoloConcepts {
 	// --- FHIR systems
 	public static final String SYSTEM_CONCEPT = "http://health.gov.ls/fhir/CodeSystem/eregister-concept";
 
-	public static final String SYSTEM_PRESCRIPTION = "http://health.gov.ls/fhir/identifier/prescription";
+	public static final String SYSTEM_PRESCRIPTION = "http://fhir.health.gov.ls/sid/eregister-prescription";
 
-	public static final String SYSTEM_ORDER_NUMBER = "http://health.gov.ls/fhir/identifier/order-number";
+	public static final String SYSTEM_ORDER_NUMBER = "http://fhir.health.gov.ls/sid/eregister-order-number";
 
-	public static final String SYSTEM_FACILITY_CODE = "http://health.gov.ls/fhir/identifier/facility-code";
+	public static final String SYSTEM_FACILITY_CODE = "http://fhir.health.gov.ls/sid/eregister-facility-code";
 
 	public static final String EXT_ORIGINATING_FACILITY =
 	        "https://lesotho-eregister-v1.github.io/eregister-fhir-ig/StructureDefinition/originating-facility";
 
-	// --- Patient identifier types sent (type UUID -> FHIR system); all others are dropped
+	// --- Patient identifier types sent (type UUID -> FHIR system, Bonolo IG sid namespace); all others are dropped
 	public static final Map<String, String> PATIENT_IDENTIFIER_SYSTEMS;
 
 	static {
 		Map<String, String> systems = new LinkedHashMap<>();
-		systems.put("81433852-3f10-11e4-adec-0800271c1b75", "http://health.gov.ls/fhir/identifier/patient-identifier");
-		systems.put("0d2ac572-8de3-46c8-9976-1f78899c599f", "http://health.gov.ls/fhir/identifier/national-id");
-		systems.put("5c1e8ae2-33c6-11e8-8236-0242ac110002", "http://health.gov.ls/fhir/identifier/hiv-program-id");
-		systems.put("d778362c-9d6a-4f97-bb5d-e3ea89580742", "http://health.gov.ls/fhir/identifier/new-hiv-program-id");
+		systems.put("81433852-3f10-11e4-adec-0800271c1b75", "http://fhir.health.gov.ls/sid/eregister-id");
+		systems.put("0d2ac572-8de3-46c8-9976-1f78899c599f", "http://fhir.health.gov.ls/sid/national-id");
+		systems.put("5c1e8ae2-33c6-11e8-8236-0242ac110002", "http://fhir.health.gov.ls/sid/hiv-program-id");
+		// not in the Bonolo IG, which has one hiv-program-id slice (max 1): kept apart so a patient with both stays valid
+		systems.put("d778362c-9d6a-4f97-bb5d-e3ea89580742", "http://fhir.health.gov.ls/sid/eregister-new-hiv-program-id");
 		PATIENT_IDENTIFIER_SYSTEMS = Collections.unmodifiableMap(systems);
 	}
 
 	/** Person attribute "telephoneNumber", labelled "Primary Contact" in Bahmni registration. */
 	public static final String PRIMARY_CONTACT_ATTRIBUTE_TYPE = "c66d5786-60f1-4cdf-8292-77e601c007cb";
+
+	/** Person attribute "primaryContact", labelled "Secondary Contact" in Bahmni registration (sic). */
+	public static final String SECONDARY_CONTACT_ATTRIBUTE_TYPE = "c1f7fd17-3f10-11e4-adec-0800271c1b75";
 
 	/** Location attribute "IdentifierSourceName": the facility code, on the facility (parent) location. */
 	public static final String FACILITY_CODE_ATTRIBUTE_TYPE = "c1e403a0-3f10-11e4-adec-0800271c1b75";

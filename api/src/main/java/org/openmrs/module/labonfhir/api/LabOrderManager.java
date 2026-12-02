@@ -4,12 +4,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.commons.lang.StringUtils;
 import org.openmrs.Encounter;
+import java.util.List;
+
 import org.openmrs.GlobalProperty;
+import org.openmrs.Obs;
 import org.openmrs.Order;
 import org.openmrs.api.GlobalPropertyListener;
 import org.openmrs.event.Event;
 import org.openmrs.module.DaemonToken;
 import org.openmrs.module.labonfhir.LabOnFhirConfig;
+import org.openmrs.module.labonfhir.api.hivfollowup.HivFollowUpConfig;
+import org.openmrs.module.labonfhir.api.hivfollowup.HivFollowUpEncounterListener;
 import org.openmrs.module.labonfhir.api.prescription.PrescriptionEncounterListener;
 import org.openmrs.module.labonfhir.api.event.EncounterCreationListener;
 import org.openmrs.module.labonfhir.api.event.OrderCreationListener;
@@ -45,6 +50,14 @@ public class LabOrderManager implements GlobalPropertyListener {
 
 	private final AtomicBoolean prescriptionsRunning = new AtomicBoolean(false);
 
+	@Autowired
+	private HivFollowUpConfig hivFollowUpConfig;
+
+	@Autowired
+	private HivFollowUpEncounterListener hivFollowUpListener;
+
+	private final AtomicBoolean hivFollowUpRunning = new AtomicBoolean(false);
+
 	@Override
 	public boolean supportsPropertyName(String propertyName) {
 		return LabOnFhirConfig.GP_LIS_URL.equals(propertyName);
@@ -68,6 +81,7 @@ public class LabOrderManager implements GlobalPropertyListener {
 
 	public void enableLisConnector() {
 		enablePrescriptionPush();
+		enableHivFollowUpPush();
 		log.info("Enabling LIS FHIR Connector for "+config.getLabUpdateTriggerObject());
 		if(config.getLabUpdateTriggerObject().equals("Encounter")) {
 			encounterListener.setDaemonToken(daemonToken);
@@ -101,6 +115,51 @@ public class LabOrderManager implements GlobalPropertyListener {
 		prescriptionsRunning.set(true);
 	}
 
+	/**
+	 * HIV Treatment and Care Follow Up bundles: needs labonfhir.hivFollowUp.activate = true. Every configured concept
+	 * must exist: if one does not, this push stays off and the problem is logged as an error (the lab and prescription
+	 * pushes are not affected).
+	 */
+	private void enableHivFollowUpPush() {
+		List<String> problems = hivFollowUpConfig.problems();
+		if (!hivFollowUpConfig.isActive()) {
+			if (!problems.isEmpty()) {
+				log.warn("HIV follow-up push is off; its configuration also has problems: {}", problems);
+			}
+			return;
+		}
+		if (hivFollowUpRunning.get()) {
+			return;
+		}
+		if (!problems.isEmpty()) {
+			log.error("HIV follow-up push NOT enabled, fix these global properties and restart the module: {}", problems);
+			return;
+		}
+		log.info("Enabling HIV follow-up push (form '{}'{})", hivFollowUpConfig.getFormName(),
+		    hivFollowUpConfig.isDryRun() ? ", DRY RUN: bundles are written to " + hivFollowUpConfig.getDryRunDirectory() : "");
+		hivFollowUpListener.setDaemonToken(daemonToken);
+		hivFollowUpListener.start();
+		Event.subscribe(Encounter.class, Event.Action.CREATED.toString(), hivFollowUpListener);
+		Event.subscribe(Encounter.class, Event.Action.UPDATED.toString(), hivFollowUpListener);
+		Event.subscribe(Obs.class, Event.Action.CREATED.toString(), hivFollowUpListener);
+		Event.subscribe(Obs.class, Event.Action.VOIDED.toString(), hivFollowUpListener);
+		Event.subscribe(Order.class, Event.Action.CREATED.toString(), hivFollowUpListener);
+		Event.subscribe(Order.class, Event.Action.VOIDED.toString(), hivFollowUpListener);
+		hivFollowUpRunning.set(true);
+	}
+
+	private void disableHivFollowUpPush() {
+		if (hivFollowUpRunning.getAndSet(false)) {
+			Event.unsubscribe(Encounter.class, Event.Action.CREATED, hivFollowUpListener);
+			Event.unsubscribe(Encounter.class, Event.Action.UPDATED, hivFollowUpListener);
+			Event.unsubscribe(Obs.class, Event.Action.CREATED, hivFollowUpListener);
+			Event.unsubscribe(Obs.class, Event.Action.VOIDED, hivFollowUpListener);
+			Event.unsubscribe(Order.class, Event.Action.CREATED, hivFollowUpListener);
+			Event.unsubscribe(Order.class, Event.Action.VOIDED, hivFollowUpListener);
+			hivFollowUpListener.stop();
+		}
+	}
+
 	private void disablePrescriptionPush() {
 		if (prescriptionsRunning.getAndSet(false)) {
 			Event.unsubscribe(Encounter.class, Event.Action.CREATED, prescriptionListener);
@@ -110,6 +169,7 @@ public class LabOrderManager implements GlobalPropertyListener {
 
 	public void disableLisConnector() {
 		disablePrescriptionPush();
+		disableHivFollowUpPush();
 		log.info("Disabling LIS FHIR Connector");
 		if (isRunning.get() && config.getLabUpdateTriggerObject().equals("Order")) {
 			Event.unsubscribe(Order.class, Event.Action.CREATED, orderListener);

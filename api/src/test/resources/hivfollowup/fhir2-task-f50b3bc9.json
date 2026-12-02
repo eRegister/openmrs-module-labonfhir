@@ -1,0 +1,32 @@
+{
+  "resourceType": "Task",
+  "id": "f50b3bc9-12e9-430c-92c3-b7bb8c018977",
+  "identifier": [
+    {
+      "system": "http://fhir.openmrs.org/ext/task/identifier",
+      "value": "f50b3bc9-12e9-430c-92c3-b7bb8c018977"
+    }
+  ],
+  "basedOn": [
+    {
+      "reference": "ServiceRequest/7348814c-5f8c-44ea-bf0c-c35bea508022",
+      "type": "ServiceRequest"
+    }
+  ],
+  "status": "requested",
+  "intent": "order",
+  "for": {
+    "reference": "Patient/e5f0fb7d-ae56-4d25-a57d-b2bf1a28ae5c",
+    "type": "Patient"
+  },
+  "encounter": {
+    "reference": "Encounter/857d7919-956c-40c0-93d5-f6ac8c0ddf96",
+    "type": "Encounter"
+  },
+  "authoredOn": "2026-11-23T20:06:19+02:00",
+  "lastModified": "2026-11-23T20:06:19+02:00",
+  "owner": {
+    "reference": "Practitioner/c1c26908-3f10-11e4-adec-0800271c1b75",
+    "type": "Practitioner"
+  }
+}

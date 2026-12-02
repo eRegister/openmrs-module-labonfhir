@@ -11,6 +11,7 @@ import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.PICKU
 import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.PICKUP_QUESTIONS;
 import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.PICKUP_TYPE;
 import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.PRIMARY_CONTACT_ATTRIBUTE_TYPE;
+import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.SECONDARY_CONTACT_ATTRIBUTE_TYPE;
 import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.SYSTEM_CONCEPT;
 import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.SYSTEM_FACILITY_CODE;
 import static org.openmrs.module.labonfhir.api.prescription.BonoloConcepts.SYSTEM_ORDER_NUMBER;
@@ -55,6 +56,10 @@ import org.openmrs.Obs;
 import org.openmrs.Order;
 import org.openmrs.PersonAttribute;
 import org.openmrs.api.ConceptService;
+import org.openmrs.module.labonfhir.LabOnFhirConfig;
+import org.openmrs.module.labonfhir.api.fhir.BundleEntries;
+import org.openmrs.module.labonfhir.api.fhir.Codings;
+import org.openmrs.module.labonfhir.api.fhir.Patients;
 import org.openmrs.api.ObsService;
 import org.openmrs.module.fhir2.api.FhirMedicationRequestService;
 import org.openmrs.module.fhir2.api.FhirMedicationService;
@@ -93,6 +98,13 @@ public class PrescriptionBundleBuilder {
 
 	@Autowired
 	private ConceptService conceptService;
+
+	@Autowired
+	private LabOnFhirConfig labOnFhirConfig;
+
+	@Autowired
+	@org.springframework.beans.factory.annotation.Qualifier("fhirR4")
+	private ca.uhn.fhir.context.FhirContext fhirContext;
 
 	/** Either a bundle to send, or the reason nothing is sent for this encounter. */
 	public static final class Result {
@@ -223,8 +235,11 @@ public class PrescriptionBundleBuilder {
 		Bundle bundle = new Bundle();
 		bundle.setType(Bundle.BundleType.TRANSACTION);
 		for (Resource resource : resources.values()) {
-			bundle.addEntry().setResource(resource).getRequest().setMethod(Bundle.HTTPVerb.PUT)
-			        .setUrl(resource.fhirType() + "/" + resource.getIdElement().getIdPart());
+			if (fhirContext != null) {
+				Codings.addMissingSystems(fhirContext, resource); // HAPI rejects codings without a system
+			}
+			// PUT Type/id with fullUrl = <lisUrl>/Type/id (HAPI rejects entries without a fullUrl)
+			BundleEntries.addPut(bundle, resource, labOnFhirConfig == null ? null : labOnFhirConfig.getLisUrl());
 		}
 		return Result.send(bundle);
 	}
@@ -271,8 +286,31 @@ public class PrescriptionBundleBuilder {
 
 	// --- Patient
 
-	/** Keeps only the agreed identifiers (with systems), replaces telecom and removes OpenMRS extensions. */
-	static void filterPatient(Patient patient, org.openmrs.Patient omrsPatient) {
+	/** Adds the person attribute as a mobile phone if it is an 8-digit number; otherwise logs and skips it. */
+	private static void addPhone(Patient patient, org.openmrs.Patient omrsPatient, String attributeTypeUuid,
+	        String label, Integer rank) {
+		for (PersonAttribute attribute : omrsPatient.getActiveAttributes()) {
+			if (attribute.getAttributeType() != null && attributeTypeUuid.equals(attribute.getAttributeType().getUuid())) {
+				String number = StringUtils.trimToEmpty(attribute.getValue());
+				if (number.matches("[0-9]{8}")) {
+					ContactPoint phone = patient.addTelecom().setSystem(ContactPoint.ContactPointSystem.PHONE)
+					        .setUse(ContactPoint.ContactPointUse.MOBILE).setValue(number);
+					if (rank != null) {
+						phone.setRank(rank);
+					}
+				} else if (!number.isEmpty()) {
+					log.warn("{} of patient {} is not 8 digits; not sent", label, omrsPatient.getUuid());
+				}
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Keeps only the agreed identifiers (with systems), replaces telecom, removes OpenMRS extensions and makes the
+	 * Patient conform to the IG's bonolo-patient profile ({@link Patients#conform}).
+	 */
+	public static void filterPatient(Patient patient, org.openmrs.Patient omrsPatient) {
 		for (Iterator<Identifier> it = patient.getIdentifier().iterator(); it.hasNext();) {
 			Identifier identifier = it.next();
 			String typeUuid = identifier.hasType() ? identifier.getType().getCodingFirstRep().getCode() : null;
@@ -288,18 +326,12 @@ public class PrescriptionBundleBuilder {
 		patient.getExtension().clear();
 
 		patient.getTelecom().clear();
-		for (PersonAttribute attribute : omrsPatient.getActiveAttributes()) {
-			if (attribute.getAttributeType() != null
-			        && PRIMARY_CONTACT_ATTRIBUTE_TYPE.equals(attribute.getAttributeType().getUuid())) {
-				String number = StringUtils.trimToEmpty(attribute.getValue());
-				if (number.matches("[0-9]{8}")) {
-					patient.addTelecom().setSystem(ContactPoint.ContactPointSystem.PHONE)
-					        .setUse(ContactPoint.ContactPointUse.MOBILE).setValue(number);
-				} else {
-					log.warn("Primary Contact of patient {} is not 8 digits; not sent", omrsPatient.getUuid());
-				}
-				break;
-			}
+		addPhone(patient, omrsPatient, PRIMARY_CONTACT_ATTRIBUTE_TYPE, "Primary Contact", null);
+		addPhone(patient, omrsPatient, SECONDARY_CONTACT_ATTRIBUTE_TYPE, "Secondary Contact", 2);
+
+		// the FHIR server refuses a Patient that does not declare the IG's bonolo-patient profile
+		for (String problem : Patients.conform(patient)) {
+			log.warn("Patient {} does not meet the bonolo-patient profile: {}", omrsPatient.getUuid(), problem);
 		}
 	}
 
@@ -313,7 +345,7 @@ public class PrescriptionBundleBuilder {
 		        : encounterLocation;
 	}
 
-	static String facilityCode(org.openmrs.Location facility) {
+	public static String facilityCode(org.openmrs.Location facility) {
 		if (facility == null) {
 			return null;
 		}
@@ -376,11 +408,11 @@ public class PrescriptionBundleBuilder {
 	}
 
 	/** Readable dosage text built from the drug order, and the additional instruction from Bahmni's JSON. */
-	static final class DosageText {
+	public static final class DosageText {
 
-		final String text;
+		public final String text;
 
-		final String additionalInstruction;
+		public final String additionalInstruction;
 
 		DosageText(String text, String additionalInstruction) {
 			this.text = text;
@@ -388,7 +420,7 @@ public class PrescriptionBundleBuilder {
 		}
 	}
 
-	static DosageText dosageText(DrugOrder order) {
+	public static DosageText dosageText(DrugOrder order) {
 		JsonNode json = parseJson(order.getDosingInstructions());
 		String unit = conceptName(order.getDoseUnits());
 
@@ -524,7 +556,7 @@ public class PrescriptionBundleBuilder {
 	}
 
 	/** English name without needing an OpenMRS context. */
-	static String conceptName(Concept concept) {
+	public static String conceptName(Concept concept) {
 		if (concept == null) {
 			return null;
 		}

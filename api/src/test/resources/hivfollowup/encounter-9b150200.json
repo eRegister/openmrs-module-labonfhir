@@ -1,0 +1,137 @@
+{
+  "_source": "GET /openmrs/ws/rest/v1/encounter/9b150200-d047-436f-a08f-0a02b3a9a372?v=full (2026-11-24), cut down: Bonolo Health group and lab orders only",
+  "uuid": "9b150200-d047-436f-a08f-0a02b3a9a372",
+  "encounterDatetime": "2026-11-24T02:16:41.000+0200",
+  "patient": {
+    "uuid": "e5f0fb7d-ae56-4d25-a57d-b2bf1a28ae5c",
+    "display": "B2148000297/23 - test laboratory"
+  },
+  "visit": {
+    "uuid": "06fb391c-dcc0-4bdb-85ff-d651e9533527",
+    "display": "ARV Drug Pickup @ ART Clinic - 11/23/2026 11:59 AM"
+  },
+  "location": {
+    "uuid": "6e38e9c6-8dad-4afe-9516-13d2243cd5c4",
+    "display": "ART Clinic"
+  },
+  "encounterType": {
+    "uuid": "81852aee-3f10-11e4-adec-0800271c1b75",
+    "display": "Consultation"
+  },
+  "encounterProviders": [
+    {
+      "provider": {
+        "uuid": "c1c26908-3f10-11e4-adec-0800271c1b75",
+        "display": "superman - Super Man"
+      }
+    }
+  ],
+  "obs": [
+    {
+      "uuid": "81624aac-5be1-4fb5-9890-049ea9e78a8f",
+      "concept": {
+        "uuid": "887d6e74-5bda-4dbc-b011-8debcf16abcf",
+        "display": "Bonolo Health"
+      },
+      "obsDatetime": "2026-11-24T02:16:41.000+0200",
+      "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/179-0",
+      "voided": false,
+      "value": null,
+      "groupMembers": [
+        {
+          "uuid": "1c2f2774-15be-4cac-b5fa-f3926fd31ec6",
+          "concept": {
+            "uuid": "79186178-1fed-4645-9d12-bfac0956ac56",
+            "display": "Pick-up District"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/182-0",
+          "voided": false,
+          "value": {
+            "uuid": "bd84b856-7699-49d9-a8cf-baad451d54d1",
+            "display": "Pick-up District Maseru"
+          }
+        },
+        {
+          "uuid": "7a4b919f-4f34-49b0-96d5-93fda548ffbf",
+          "concept": {
+            "uuid": "b852cc59-30d0-4ac4-b793-778cb36f2922",
+            "display": "Type of Visit"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/180-0",
+          "voided": false,
+          "value": {
+            "uuid": "c20d29b8-10ae-4503-acc5-616f9360ddd0",
+            "display": "New"
+          }
+        },
+        {
+          "uuid": "05dfe2bd-e834-4efd-a194-18ac9d62475d",
+          "concept": {
+            "uuid": "9f2696bd-9c81-4ee8-9844-e6c77cd19e03",
+            "display": "HIVTC, Bonolo Health next collection date"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/194-0",
+          "voided": false,
+          "value": "2026-11-24T00:00:00.000+0200"
+        },
+        {
+          "uuid": "b22f8a90-0c37-482a-8c97-d6fe34e60bf4",
+          "concept": {
+            "uuid": "4e9024a3-fe68-4847-bdde-838d67f9c4b4",
+            "display": "HIVTC, Bonolo Health days till next collection date"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/195-0",
+          "voided": false,
+          "value": 9.0
+        },
+        {
+          "uuid": "ec96f4f6-8e8a-4c7c-ae91-4c9b7f533e50",
+          "concept": {
+            "uuid": "c128a7a7-45e9-4313-a49a-75b67b060456",
+            "display": "Pick-up Locker Type"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/181-0",
+          "voided": false,
+          "value": {
+            "uuid": "59b6f57b-770c-4168-9a79-f910dd6cb19f",
+            "display": "E-locker"
+          }
+        },
+        {
+          "uuid": "402ec69a-f3af-49f0-9e80-724163b540e2",
+          "concept": {
+            "uuid": "cfee8964-e9b0-4a09-8ad7-fb48bd643a46",
+            "display": "E-locker Pickup Location Maseru"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/183-0",
+          "voided": false,
+          "value": {
+            "uuid": "e7bf3d40-3b35-464c-bac4-1f0d33401fb7",
+            "display": "Maseru Mall"
+          }
+        },
+        {
+          "uuid": "0bf72d5a-6158-4980-a1ef-5666f6d65e98",
+          "concept": {
+            "uuid": "0ddc8607-586a-4beb-bd78-c22f45a08054",
+            "display": "MDR-TB, Any known drug allergies"
+          },
+          "obsDatetime": "2026-11-24T02:16:41.000+0200",
+          "formFieldPath": "HIV Treatment and Care Follow Up 2026.5/192-0",
+          "voided": false,
+          "value": {
+            "uuid": "3b75cc72-924b-4d36-8891-95484287495e",
+            "display": "Unknown"
+          }
+        }
+      ]
+    }
+  ],
+  "orders": []
+}

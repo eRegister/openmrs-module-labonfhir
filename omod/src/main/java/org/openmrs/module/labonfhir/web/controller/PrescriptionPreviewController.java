@@ -43,7 +43,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 @RequestMapping("/rest/" + RestConstants.VERSION_1 + "/labonfhir/prescription")
 public class PrescriptionPreviewController extends BaseRestController {
 
-	private static final MediaType FHIR_JSON = MediaType.valueOf("application/fhir+json;charset=UTF-8");
+	// application/json, not application/fhir+json: browsers download fhir+json instead of showing it
+	private static final MediaType FHIR_JSON = MediaType.valueOf("application/json;charset=UTF-8");
 
 	@Autowired
 	private PrescriptionBundleBuilder builder;
