@@ -72,7 +72,7 @@ public class FetchTaskUpdates extends AbstractTask implements ApplicationContext
 	private LabOnFhirConfig config;
 
 	@Autowired
-	@Qualifier("labOrderFhirClient")
+	@Qualifier("labFhirClient") // results come back from the lab system (labonfhir.labUrl)
 	private IGenericClient client;
 
 	@Autowired

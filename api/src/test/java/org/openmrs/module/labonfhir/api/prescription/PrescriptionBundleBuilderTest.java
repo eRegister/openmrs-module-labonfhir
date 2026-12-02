@@ -103,6 +103,9 @@ public class PrescriptionBundleBuilderTest {
 	@Mock
 	private ConceptService conceptService;
 
+	@Mock
+	private org.openmrs.module.labonfhir.LabOnFhirConfig labOnFhirConfig;
+
 	@InjectMocks
 	private PrescriptionBundleBuilder builder;
 
@@ -152,13 +155,18 @@ public class PrescriptionBundleBuilderTest {
 
 	@Before
 	public void setUp() throws Exception {
+		when(labOnFhirConfig.getLisUrl()).thenReturn("https://fhir.example.org/fhir/");
 		patient = new org.openmrs.Patient();
 		patient.setUuid(PATIENT_UUID);
 		PersonAttributeType phoneType = new PersonAttributeType();
 		phoneType.setUuid(BonoloConcepts.PRIMARY_CONTACT_ATTRIBUTE_TYPE);
 		PersonAttribute phone = new PersonAttribute(phoneType, "50000000");
 		phone.setVoided(false);
-		patient.setAttributes(new HashSet<>(Collections.singletonList(phone)));
+		PersonAttributeType secondType = new PersonAttributeType();
+		secondType.setUuid(BonoloConcepts.SECONDARY_CONTACT_ATTRIBUTE_TYPE);
+		PersonAttribute second = new PersonAttribute(secondType, "60000000");
+		second.setVoided(false);
+		patient.setAttributes(new HashSet<>(java.util.Arrays.asList(phone, second)));
 
 		// Facility = parent of the encounter location, with its IdentifierSourceName code
 		org.openmrs.Location facility = new org.openmrs.Location();
@@ -280,17 +288,23 @@ public class PrescriptionBundleBuilderTest {
 			assertThat(entry.getRequest().getMethod(), equalTo(Bundle.HTTPVerb.PUT));
 			assertThat(entry.getRequest().getUrl(),
 			    equalTo(entry.getResource().fhirType() + "/" + entry.getResource().getIdElement().getIdPart()));
+			// HAPI rejects transaction entries without a fullUrl
+			assertThat(entry.getFullUrl(), equalTo("https://fhir.example.org/fhir/" + entry.getRequest().getUrl()));
 		}
 
 		Patient p = ofType(bundle, Patient.class).get(0);
 		assertThat(p.getIdentifier(), hasSize(1));
 		Identifier id = p.getIdentifierFirstRep();
-		assertThat(id.getSystem(), equalTo("http://health.gov.ls/fhir/identifier/patient-identifier"));
+		assertThat(id.getSystem(), equalTo("http://fhir.health.gov.ls/sid/eregister-id"));
 		assertThat(p.getExtension(), hasSize(0));
-		assertThat(p.getTelecom(), hasSize(1));
+		assertThat(p.getTelecom(), hasSize(2));
 		assertThat(p.getTelecomFirstRep().getValue(), equalTo("50000000"));
 		assertThat(p.getTelecomFirstRep().getSystem(), equalTo(ContactPoint.ContactPointSystem.PHONE));
 		assertThat(p.getTelecomFirstRep().getUse(), equalTo(ContactPoint.ContactPointUse.MOBILE));
+		assertThat(p.getTelecomFirstRep().hasRank(), is(false));
+		assertThat(p.getTelecom().get(1).getValue(), equalTo("60000000")); // Secondary Contact
+		assertThat(p.getTelecom().get(1).getUse(), equalTo(ContactPoint.ContactPointUse.MOBILE));
+		assertThat(p.getTelecom().get(1).getRank(), equalTo(2));
 
 		Location location = ofType(bundle, Location.class).get(0);
 		assertThat(location.getIdElement().getIdPart(), equalTo(FACILITY_UUID));

@@ -1,0 +1,35 @@
+{
+  "resourceType": "Patient",
+  "id": "e5f0fb7d-ae56-4d25-a57d-b2bf1a28ae5c",
+  "meta": {
+    "lastUpdated": "2023-11-22T13:20:38.000+02:00"
+  },
+  "identifier": [
+    {
+      "id": "2c33c7be-fc83-4987-aabc-6e1b569544e9",
+      "use": "official",
+      "type": {
+        "coding": [
+          {
+            "code": "81433852-3f10-11e4-adec-0800271c1b75"
+          }
+        ],
+        "text": "Patient Identifier"
+      },
+      "value": "B2148000297/23"
+    }
+  ],
+  "active": true,
+  "name": [
+    {
+      "id": "800ad178-ba51-415d-a9e4-f80c1c3ef13b",
+      "family": "laboratory",
+      "given": [
+        "test"
+      ]
+    }
+  ],
+  "gender": "male",
+  "birthDate": "1999-11-22",
+  "deceasedBoolean": false
+}

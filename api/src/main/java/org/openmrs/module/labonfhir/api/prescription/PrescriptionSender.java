@@ -3,6 +3,7 @@ package org.openmrs.module.labonfhir.api.prescription;
 import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.rest.client.api.IGenericClient;
 import org.apache.commons.lang3.StringUtils;
+import org.hl7.fhir.r4.model.Bundle;
 import org.openmrs.Encounter;
 import org.openmrs.module.labonfhir.LabOnFhirConfig;
 import org.openmrs.module.labonfhir.api.model.FailedTask;
@@ -35,7 +36,7 @@ public class PrescriptionSender {
 	private LabOnFhirConfig config;
 
 	@Autowired
-	private PrescriptionBundleBuilder builder;
+	private CduPublicationBuilder publications;
 
 	@Autowired
 	private LabOnFhirService labOnFhirService;
@@ -51,7 +52,8 @@ public class PrescriptionSender {
 			sendOrThrow(encounter);
 		}
 		catch (Exception e) {
-			log.error("Failed to send Bonolo prescription of encounter {}", encounter.getUuid(), e);
+			log.error("Failed to send Bonolo prescription of encounter " + encounter.getUuid() + ": "
+			        + org.openmrs.module.labonfhir.api.fhir.Codings.describe(e), e);
 			FailedTask failed = new FailedTask();
 			failed.setTaskType(FailedTask.TYPE_PRESCRIPTION);
 			failed.setTaskUuid(encounter.getUuid());
@@ -67,15 +69,20 @@ public class PrescriptionSender {
 	 * @return true if a bundle was sent, false if the encounter has nothing to send
 	 */
 	public boolean sendOrThrow(Encounter encounter) {
-		PrescriptionBundleBuilder.Result result = builder.build(encounter);
-		if (!result.hasBundle()) {
-			log.info("Bonolo prescription of encounter {} not sent: {}", encounter.getUuid(), result.getSkipReason());
+		CduPublicationBuilder.Result result = publications.build(encounter);
+		if (!result.hasBundles()) {
+			log.info("Bonolo prescription of encounter {} not published: {}", encounter.getUuid(), result.getSkipReason());
 			return false;
 		}
-		client.transaction().withBundle(result.getBundle()).execute();
-		log.info("Sent Bonolo prescription of encounter {}", encounter.getUuid());
-		if (log.isDebugEnabled()) {
-			log.debug(ctx.newJsonParser().setPrettyPrint(true).encodeResourceToString(result.getBundle()));
+		// INT-01: one transaction per prescription; ifNoneExist makes a re-send after a partial failure harmless
+		for (Bundle bundle : result.getBundles()) {
+			Bundle response = client.transaction().withBundle(bundle).execute();
+			log.info("Published Bonolo prescription of encounter {}: {}", encounter.getUuid(), response.getEntry().stream()
+			        .map(e -> e.getResponse().getStatus() + " " + e.getResponse().getLocation())
+			        .collect(java.util.stream.Collectors.joining(", ")));
+			if (log.isDebugEnabled()) {
+				log.debug(ctx.newJsonParser().setPrettyPrint(true).encodeResourceToString(bundle));
+			}
 		}
 		return true;
 	}

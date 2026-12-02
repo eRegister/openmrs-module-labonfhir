@@ -36,6 +36,13 @@ public class LabOnFhirConfig implements ApplicationContextAware {
 
 	public static final String GP_LIS_URL = "labonfhir.lisUrl";
 
+	/** The lab system (LIS) that receives lab orders with their Task and returns results; empty = labonfhir.lisUrl. */
+	public static final String GP_LAB_URL = "labonfhir.labUrl";
+
+	public static final String GP_LAB_USER_NAME = "labonfhir.lab.userName";
+
+	public static final String GP_LAB_PASSWORD = "labonfhir.lab.password";
+
 	public static final String GP_LIS_USER_UUID = "labonfhir.lisUserUuid";
 
 	public static final String GP_KEYSTORE_PATH = "labonfhir.keystorePath";
@@ -69,6 +76,18 @@ public class LabOnFhirConfig implements ApplicationContextAware {
 	public static final String GP_FILTER_ORDER_BY_TEST_UUIDS = "labonfhir.filterOrderBytestUuids";
 
 	public static final String GP_ACTIVATE_PRESCRIPTION_PUSH = "labonfhir.activatePrescriptionPush";
+
+	/** DHIS2 org-unit code of the CDU Organization that owns fulfilment Tasks on the Bonolo server. */
+	public static final String GP_CDU_ORGANIZATION = "labonfhir.bonolo.cduOrganization";
+
+	public static final String DEFAULT_CDU_ORGANIZATION = "1-LESOTHO-CDU";
+
+	/** eRegister pickup-site answer concept UUID = Collect &amp; Go pickup-point code, comma-separated. */
+	public static final String GP_PICKUP_POINT_CODES = "labonfhir.bonolo.pickupPointCodes";
+
+	/** Maseru Mall = 501, Mafeteng HOSP = 612: the two pickup points registered on the Bonolo server (2026-11-24). */
+	public static final String DEFAULT_PICKUP_POINT_CODES = "e7bf3d40-3b35-464c-bac4-1f0d33401fb7=501,"
+	        + "02d214e8-d89a-4870-9829-edf89e768518=612";
 
 	public static final String GP_LAST_DISPENSE_FETCH = "labonfhir.prescription.lastDispenseFetch";
 
@@ -121,6 +140,49 @@ public class LabOnFhirConfig implements ApplicationContextAware {
 		}
 
 		return url;
+	}
+
+	/** Where lab orders are sent and results fetched from: labonfhir.labUrl, or labonfhir.lisUrl when it is empty. */
+	public String getLabUrl() {
+		String url = administrationService.getGlobalProperty(GP_LAB_URL);
+		return StringUtils.isBlank(url) ? getLisUrl() : url.trim();
+	}
+
+	/**
+	 * Basic-auth user for the lab system. With labonfhir.labUrl set, only labonfhir.lab.userName is used, and blank
+	 * means no authentication: the Bonolo credentials are never sent to a separate lab server. With labonfhir.labUrl
+	 * empty, the lab system is labonfhir.lisUrl and labonfhir.userName is used, as before.
+	 */
+	public String getLabUserName() {
+		return isSeparateLabServer() ? StringUtils.trimToNull(administrationService.getGlobalProperty(GP_LAB_USER_NAME))
+		        : getLisUserName();
+	}
+
+	/** Basic-auth password for the lab system; see {@link #getLabUserName()}. */
+	public String getLabPassword() {
+		return isSeparateLabServer() ? administrationService.getGlobalProperty(GP_LAB_PASSWORD) : getLisPassword();
+	}
+
+	private boolean isSeparateLabServer() {
+		return StringUtils.isNotBlank(administrationService.getGlobalProperty(GP_LAB_URL));
+	}
+
+	public String getCduOrganizationCode() {
+		String code = administrationService.getGlobalProperty(GP_CDU_ORGANIZATION);
+		return StringUtils.isBlank(code) ? DEFAULT_CDU_ORGANIZATION : code.trim();
+	}
+
+	/** Pickup-site answer concept UUID -> Collect &amp; Go pickup-point code. */
+	public java.util.Map<String, String> getPickupPointCodes() {
+		String value = administrationService.getGlobalProperty(GP_PICKUP_POINT_CODES);
+		java.util.Map<String, String> codes = new java.util.LinkedHashMap<>();
+		for (String pair : (StringUtils.isBlank(value) ? DEFAULT_PICKUP_POINT_CODES : value).split(",")) {
+			String[] parts = pair.split("=", 2);
+			if (parts.length == 2 && StringUtils.isNotBlank(parts[0]) && StringUtils.isNotBlank(parts[1])) {
+				codes.put(parts[0].trim(), parts[1].trim());
+			}
+		}
+		return codes;
 	}
 
 	public Boolean getActivateFhirPush() {
